@@ -1,0 +1,424 @@
+===============================
+CORBA PROGRAM COMPLETE GUIDE
+===============================
+
+PROJECT NAME:
+CORBA_ass
+
+========================================
+STEP 1 — CREATE PROJECT FOLDER
+========================================
+
+1. Go to Desktop
+2. Right Click
+3. New → Folder
+4. Name the folder:
+
+CORBA_ass
+
+
+========================================
+STEP 2 — OPEN CMD
+========================================
+
+1. Press Windows + R
+2. Type:
+
+cmd
+
+3. Press Enter
+
+
+========================================
+STEP 3 — CHECK JAVA 8 VERSION
+========================================
+
+COMMAND:
+
+"C:\Program Files\Java\jdk1.8.0_202\bin\java.exe" -version
+
+OUTPUT:
+
+java version "1.8.0_202"
+
+PURPOSE:
+Checks whether Java 8 is installed correctly.
+
+
+========================================
+STEP 4 — GO INSIDE PROJECT FOLDER
+========================================
+
+COMMAND:
+
+cd %USERPROFILE%\Desktop\CORBA_ass
+
+PURPOSE:
+Moves CMD inside project folder.
+
+
+========================================
+STEP 5 — CREATE IDL FILE
+========================================
+
+Inside CORBA_ass folder:
+
+1. Right Click
+2. New → Text Document
+3. Rename file to:
+
+Echo.idl
+
+IMPORTANT:
+Extension should be .idl
+NOT .txt
+
+
+========================================
+STEP 6 — WRITE IDL CODE
+========================================
+
+Open Echo.idl
+
+Paste:
+
+module EchoApp {
+
+    interface Echo {
+
+        string echoString();
+
+    };
+
+};
+
+Save file and close.
+
+PURPOSE:
+Defines communication interface between client and server.
+
+
+========================================
+STEP 7 — GENERATE CORBA FILES
+========================================
+
+COMMAND:
+
+"C:\Program Files\Java\jdk1.8.0_202\bin\idlj.exe" -fall Echo.idl
+
+PURPOSE:
+Generates CORBA support files automatically.
+
+OUTPUT:
+Creates EchoApp folder.
+
+
+========================================
+FILES GENERATED INSIDE EchoApp
+========================================
+
+Echo.java
+EchoHelper.java
+EchoHolder.java
+EchoOperations.java
+EchoPOA.java
+_EchoStub.java
+
+
+========================================
+STEP 8 — CREATE EchoServer.java
+========================================
+
+Create file:
+
+EchoServer.java
+
+Paste:
+
+import EchoApp.EchoPOA;
+import java.util.Scanner;
+
+public class EchoServer extends EchoPOA {
+
+    public String echoString() {
+
+        Scanner sc = new Scanner(System.in);
+
+        System.out.println("Enter String:");
+
+        String str = sc.nextLine();
+
+        return str.toLowerCase();
+    }
+}
+
+Save file.
+
+PURPOSE:
+Contains business logic.
+Converts string into lowercase.
+
+
+========================================
+STEP 9 — CREATE Server.java
+========================================
+
+Create file:
+
+Server.java
+
+Paste:
+
+import EchoApp.*;
+import org.omg.CORBA.*;
+import org.omg.CosNaming.*;
+import org.omg.PortableServer.*;
+
+public class Server {
+
+    public static void main(String args[]) {
+
+        try {
+
+            ORB orb = ORB.init(args, null);
+
+            POA rootpoa = POAHelper.narrow(
+                    orb.resolve_initial_references("RootPOA"));
+
+            rootpoa.the_POAManager().activate();
+
+            EchoServer server = new EchoServer();
+
+            org.omg.CORBA.Object ref =
+                    rootpoa.servant_to_reference(server);
+
+            Echo href = EchoHelper.narrow(ref);
+
+            org.omg.CORBA.Object objRef =
+                    orb.resolve_initial_references("NameService");
+
+            NamingContextExt ncRef =
+                    NamingContextExtHelper.narrow(objRef);
+
+            NameComponent path[] =
+                    ncRef.to_name("ECHO-SERVER");
+
+            ncRef.rebind(path, href);
+
+            System.out.println("Server ready and waiting...");
+
+            orb.run();
+
+        } catch (Exception e) {
+
+            e.printStackTrace();
+        }
+    }
+}
+
+Save file.
+
+PURPOSE:
+Starts CORBA server and registers object.
+
+
+========================================
+STEP 10 — CREATE Client.java
+========================================
+
+Create file:
+
+Client.java
+
+Paste:
+
+import EchoApp.Echo;
+import EchoApp.EchoHelper;
+
+import org.omg.CORBA.ORB;
+import org.omg.CosNaming.NamingContextExt;
+import org.omg.CosNaming.NamingContextExtHelper;
+
+public class Client {
+
+    public static void main(String args[]) {
+
+        try {
+
+            ORB orb = ORB.init(args, null);
+
+            org.omg.CORBA.Object objRef =
+                    orb.resolve_initial_references("NameService");
+
+            NamingContextExt ncRef =
+                    NamingContextExtHelper.narrow(objRef);
+
+            Echo href = EchoHelper.narrow(
+                    ncRef.resolve_str("ECHO-SERVER"));
+
+            String response = href.echoString();
+
+            System.out.println("Server Response: " + response);
+
+        } catch (Exception e) {
+
+            e.printStackTrace();
+        }
+    }
+}
+
+Save file.
+
+PURPOSE:
+Client sends request to server.
+
+
+========================================
+STEP 11 — COMPILE PROGRAM
+========================================
+
+COMMAND:
+
+"C:\Program Files\Java\jdk1.8.0_202\bin\javac.exe" EchoApp\*.java *.java
+
+PURPOSE:
+Compiles all Java files.
+
+OUTPUT:
+
+Note: uses unchecked or unsafe operations
+
+This is NOT an error.
+
+
+========================================
+STEP 12 — START ORBD
+========================================
+
+IMPORTANT:
+Open NEW CMD WINDOW
+
+COMMAND 1:
+
+cd %USERPROFILE%\Desktop\CORBA_ass
+
+COMMAND 2:
+
+"C:\Program Files\Java\jdk1.8.0_202\bin\orbd.exe" -ORBInitialPort 1050
+
+PURPOSE:
+Starts CORBA naming service.
+
+IMPORTANT:
+Leave this CMD OPEN.
+
+
+========================================
+STEP 13 — RUN SERVER
+========================================
+
+IMPORTANT:
+Open ANOTHER NEW CMD WINDOW
+
+COMMAND 1:
+
+cd %USERPROFILE%\Desktop\CORBA_ass
+
+COMMAND 2:
+
+"C:\Program Files\Java\jdk1.8.0_202\bin\java.exe" Server -ORBInitialPort 1050 -ORBInitialHost localhost
+
+OUTPUT:
+
+Server ready and waiting...
+
+PURPOSE:
+Starts server.
+
+IMPORTANT:
+Leave this CMD OPEN.
+
+
+========================================
+STEP 14 — RUN CLIENT
+========================================
+
+IMPORTANT:
+Open ANOTHER NEW CMD WINDOW
+
+COMMAND 1:
+
+cd %USERPROFILE%\Desktop\CORBA_ass
+
+COMMAND 2:
+
+"C:\Program Files\Java\jdk1.8.0_202\bin\java.exe" Client -ORBInitialPort 1050 -ORBInitialHost localhost
+
+PURPOSE:
+Starts client.
+
+
+========================================
+STEP 15 — EXECUTION
+========================================
+
+Go to SERVER window.
+
+OUTPUT:
+
+Enter String:
+
+TYPE:
+
+HELLO WORLD
+
+Press Enter.
+
+
+========================================
+FINAL OUTPUT
+========================================
+
+CLIENT WINDOW:
+
+Server Response: hello world
+
+
+========================================
+PROGRAM FLOW
+========================================
+
+Client
+   ↓
+ORBD
+   ↓
+Server
+   ↓
+Processes String
+   ↓
+Returns Response
+   ↓
+Client Displays Output
+
+
+========================================
+IMPORTANT VIVA QUESTIONS
+========================================
+
+1. What is CORBA?
+CORBA is middleware used for communication between distributed objects.
+
+2. What is IDL?
+IDL defines interface between client and server.
+
+3. What is ORBD?
+ORBD is CORBA Naming Service.
+
+4. Why Java 8?
+CORBA support removed after Java 8.
+
+5. What is Stub?
+Client-side proxy object.
+
+6. What is Skeleton/POA?
+Server-side request handler.
